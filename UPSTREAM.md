@@ -1,6 +1,6 @@
 # Upstream
 
-Both games come from the kids page of [RobFirth/RobFirth.github.io](https://github.com/RobFirth/RobFirth.github.io), `static/kids/`. That page is the source: changes are made and tested there first, then copied here unchanged.
+The games come from the kids page of [RobFirth/RobFirth.github.io](https://github.com/RobFirth/RobFirth.github.io), `static/kids/`. That page is the source: changes are made and tested there first, then copied here unchanged.
 
 ## Keeping the copy in step
 
@@ -17,14 +17,17 @@ The data fingerprint is the sha256 of `JSON.stringify({ modes: flashModes.map(m 
 <!-- sync:start -->
 _Written by `npm run sync`; do not edit by hand._
 
-- **Source**: `RobFirth/RobFirth.github.io`, `static/kids/`, commit `841f4d0` (2026-11-16)
-- **Copied files**: 44, each byte-for-byte
+- **Source**: `RobFirth/RobFirth.github.io`, `static/kids/`, commit `553bb33` (2026-12-13)
+- **Copied files**: 50, each byte-for-byte
 - **Data fingerprint**: `0a6adb6a84e906c6f7fa56025606d5928f5bf61ce0c4cdf8ede00b74786f3c20`
 
 | File | sha256 |
 |---|---|
 | `games/flashcards.js` | `0fc0eea48cbab3c267c48e7ae30b4101c9ac9684551188edeaf85a6f369120cf` |
 | `games/match.js` | `fad961e9db4d624a0d33e9a83eaf0b5c6eb5b7378541e342f65c99714ea7fa72` |
+| `games/hundred.js` | `e6a6e7de3e17782ad4ccf8bb2fc745a041a16dbbbbe8c0e480c33e95a6f88eb7` |
+| `games/groups.js` | `4f93fc54b6dc725230f6a50dde471ab990ec8ac2e55b556eb916369f9e0e35dc` |
+| `games/bonds.js` | `39a2e3207ec1ccc3e16dccabca219c2b9bef1089a389bb3e000ce50a020181d2` |
 | `img/words/ant.svg` | `b7cfb5d596c82ab8d4c8af0e0f7cf7715bb644f0692bded2ab6e9c181c16dd1f` |
 | `img/words/bag.svg` | `951d12e5b8a99a80533c33049699d3ebcb628e560b89d5597d8d814f17040658` |
 | `img/words/ball.svg` | `52471c703b0e0c88c386be97d17eac544c0a98fe40e2c84ba4086a3343c7cd39` |
@@ -66,18 +69,21 @@ _Written by `npm run sync`; do not edit by hand._
 | `img/card-back.svg` | `215e92f83cc182d5430981b1b46732f6214c112740714b0d887f05f3fbba5114` |
 | `img/match.svg` | `bf8b6826015e4bdfb1be996794eceda8f30cd791bada8eb52bb8a9bd00013624` |
 | `img/flashcards.svg` | `42d7c93beef7dc6a07e644fa00ec59d84da924d3fdd73ae7785a0bc7df103776` |
-| `img/CREDITS.md` | `46756728c722e71f20afe0134ab4364439f17fad68222422fe1903bebffd0966` |
+| `img/hundred.svg` | `98b95485447929d4b784b2af3b6992e5fbc5bb21d13182317ad4c06a10cadd82` |
+| `img/groups.svg` | `861df0797f51d2feb6f30cad81f9de9b3bbd32e8825e047de59d3e1dc5cf387e` |
+| `img/bonds.svg` | `1e82f02737b8b3ca6f76168b52a4b75d0a7ffb55d99ddc6881924addf17adcd4` |
+| `img/CREDITS.md` | `6195c4dbbc8fe7bcfebf19baca54fdc7a2a0fc26e70bfc5ad08bcd833797a6cd` |
 <!-- sync:end -->
 
 ## What differs from the source
 
 | File | Difference |
 |---|---|
-| `games/*.js`, `img/words/*.svg`, `img/card-back.svg`, `img/match.svg`, `img/flashcards.svg`, `img/CREDITS.md` | None: byte-for-byte copies |
+| `games/*.js`, `img/words/*.svg`, `img/card-back.svg`, the five tile icons (`img/match.svg`, `img/flashcards.svg`, `img/bonds.svg`, `img/hundred.svg`, `img/groups.svg`), `img/CREDITS.md` | None: byte-for-byte copies. Our pictures, the source's sixth game, is not copied (it needs the family's sign-in). `img/CREDITS.md` also lists its icon, which this site doesn't carry. |
 | `data/words.js` | `matchSets` and `pictureFor` unchanged. Flashcards labels: modes "Reception", "Year 1", "Year 2" (source: "Tricky (R)", "Tricky (1)", "Tricky (2)"); Reception decks "Tricky 1"–"Tricky 3" (source: "Yellow", "Purple", "Green"). Ids, words, colours and tints unchanged. |
-| `shell.js` | New. No Firebase, sign-in, roles, family link or picture sheet. Settings, speech helper, menu, game host, grown-ups corner and its 2 s hold reused from the source's `shell.js`; key `trickywords-settings`. Menu tiles are labelled by the shell ("Tricky words", "Picture match"). Adds the menu's "i" panel and the About section, which Flashcards also shows through `ctx.info`. |
+| `shell.js` | New. No Firebase, sign-in, roles, family link or picture sheet. Settings, speech helper, menu, game host, grown-ups corner and its 2 s hold reused from the source's `shell.js`; key `trickywords-settings`. Menu tiles are labelled by the shell ("Tricky words", "Picture match", "Bonds", "Hundred square", "Groups"). Adds the menu's "i" panel (a how-to for Match, Bonds, Hundred square and Groups) and the About section, which Flashcards also shows through `ctx.info`. |
 | `index.html` | New. Menu (with the licence footer) and game views, grown-ups corner with Sound and Timer only; Andika and icons self-hosted; no `/family/` link. |
-| `trickywords.css` | `static/kids/kids.css` unchanged, minus the sign-in, loading and picture-sheet rules. Adds local `@font-face`, and a final "This site only" section: the menu "i" and its panel (the Flashcards bubble's classes, placed beside the menu cog), the licence footer, smaller menu tiles on screens ≤ 380 px wide or ≤ 420 px tall, centred mode labels; on screens ≤ 380 px wide "Reception" on its own row in the grown-ups panel, 22 px deck names and a tighter Match top bar (count and timer side by side; the source page overlaps them at 320 px); on screens ≤ 360 px an 18 px picker heading between Home and "i". |
+| `trickywords.css` | `static/kids/kids.css` unchanged, minus the sign-in, loading, picture-sheet, grown-ups-row and Our pictures rules. Adds local `@font-face`, and a final "This site only" section: the menu "i" and its panel (the Flashcards bubble's classes, placed beside the menu cog), the licence footer, five menu tiles (one row of five on landscape screens ≥ 900 px wide and on short landscape phones; smaller tiles, 56 px icons, on screens ≤ 380 px wide), centred mode labels; on screens ≤ 380 px wide "Reception" on its own row in the grown-ups panel and 22 px deck names; on screens ≤ 360 px an 18 px picker heading between Home and "i". |
 | `img/icon.svg`, `img/favicon.svg`, PNG icons | `icon.svg` and `favicon.svg` equal `img/flashcards.svg`; the PNGs are made from it by `tests/make-icons.js`. |
 | `fonts/` | Andika 7.000 Regular and Bold woff2 and `OFL.txt`, unmodified, from SIL's release (github.com/silnrsi/font-andika). The source page loads Andika from Google Fonts. |
 | `LICENSE.txt` | A served copy of `LICENSE` (a file with no extension downloads instead of opening). |
