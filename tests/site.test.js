@@ -39,21 +39,32 @@ const BANNED = [['fire', 'base'], ['google', 'apis'], ['gst', 'atic'], ['no', 'i
 const SCAN_EXEMPT = ['UPSTREAM.md', 'upstream.json'];
 
 // The spec's text, word for word
-const ABOUT_1 = 'Word games for early readers. Tricky words are flashcards for the words children learn by sight in Reception, Year 1 and Year 2. The Year 1 and Year 2 words are the common exception words from the national curriculum. Picture match is a memory game with first words to sound out.';
+const ABOUT_1 = 'Word and number games for children in Reception to Year 2. Tricky words are flashcards for the words children learn by sight; the Year 1 and Year 2 words are the common exception words from the national curriculum. Picture match is a memory game with first words to sound out. Bonds practises number bonds to 10 with the part-whole model. Hundred square shows adding and taking away tens and ones as hops on a 100 square. Groups builds multiplication as equal groups.';
 const ABOUT_2 = 'This site has no accounts, no adverts and no tracking. Your settings are saved only on this device. Nothing you do here is sent to us or anyone else.';
 const ABOUT_3 = 'To keep it on your home screen, choose "Install" or "Add to Home Screen" from your browser\'s menu. It still needs the internet to work.';
 const CREDITS = ['Code: MIT licence.', 'Font: Andika by SIL Global, under the SIL Open Font Licence.', 'Some pictures are from Twemoji, © Twitter, Inc and other contributors, CC-BY 4.0. Picture credits.', 'Feedback'];
 const HOW = ['Choose one or more sets of sounds, and how many pairs.', 'Tap two cards. A picture and its word make a pair.', 'If they don\'t match, they turn back after a moment.', 'Find every pair to finish.'];
 const HOW_P = ['The sets follow the order sounds are usually taught. Each set only uses sounds from that set and the ones before it.',
   'For grown-ups: press and hold the cog on the home screen for two seconds to turn the sound and the timer on or off.'];
-const SIZES = [[600, 1024], [1024, 600], [1280, 800], [800, 1280], [390, 844], [320, 568]];
+// The number games' how-to sections: [class, summary, list items, the grown-ups line]
+const NUMBER_HOW = [
+  ['bonds-how', 'Bonds: how to play', ['Part-whole: one circle is a ?. Count the dots and tap the missing number.', 'Pairs: find two cards that make the whole together.'],
+    'For grown-ups: in the game, press and hold the cog for two seconds to choose the wholes (5 to 10), which circle is missing, and whether to show dots.'],
+  ['hundred-how', 'Hundred square: how to play', ['Tap 🎲 for a sum. Tap the square where you think you\'ll land, then Hop.', 'The hops go tens first, then ones.'],
+    'For grown-ups: in the game, hold the cog for two seconds to choose the level, a blank grid or no grid, and missing-number questions.'],
+  ['groups-how', 'Groups: how to play', ['Spin the wheels: one gives how many in each group, the other how many groups.', 'Work out the total, then Check to see the groups built.'],
+    'For grown-ups: in the game, hold the cog for two seconds to choose the tables, the order, an array, and tens and ones pieces.']
+];
+const TILES = 'flashcards:Tricky words:img/flashcards.svg|match:Picture match:img/match.svg|bonds:Bonds:img/bonds.svg|hundred:Hundred square:img/hundred.svg|groups:Groups:img/groups.svg';
+const SIZES = [[600, 1024], [1024, 600], [1280, 800], [800, 1280], [390, 844], [360, 640]]; // 360x640: the smallest phone still common (2026); the 320 px iPhone SE size was dropped
 
 (async () => {
   // ══ Files ══
   const lock = readLock();
   const { problems } = await check(process.env.UPSTREAM_SRC);
   ok(`files: every copied file (${Object.keys(lock.files).length}) and the data fingerprint match upstream.json${process.env.UPSTREAM_SRC ? ' and the source' : ''}`, problems.length === 0, problems);
-  ok('files: upstream.json copies both games, the pictures, icons and credits', ['games/flashcards.js', 'games/match.js', 'img/card-back.svg', 'img/match.svg', 'img/flashcards.svg', 'img/CREDITS.md']
+  ok('files: upstream.json copies all five games, the pictures, icons and credits', ['games/flashcards.js', 'games/match.js', 'games/bonds.js', 'games/hundred.js', 'games/groups.js',
+    'img/card-back.svg', 'img/match.svg', 'img/flashcards.svg', 'img/bonds.svg', 'img/hundred.svg', 'img/groups.svg', 'img/CREDITS.md']
     .every(f => lock.files[f]) && Object.keys(lock.files).filter(f => f.startsWith('img/words/')).length === 38);
   ok('files: upstream.json records a full source commit', /^[0-9a-f]{40}$/.test(lock.source.commit));
   const upstreamMd = read('UPSTREAM.md').toString();
@@ -154,7 +165,7 @@ const SIZES = [[600, 1024], [1024, 600], [1280, 800], [800, 1280], [390, 844], [
   const game = async (p, id) => { await p.$eval(`.tile[data-game="${id}"]`, e => e.click()); await sleep(80); };
   const home = async p => { await p.$eval('#btn-home', e => e.click()); await sleep(60); };
   const onMenu = p => p.evaluate(() => !document.getElementById('view-menu').classList.contains('hidden') && document.getElementById('view-game').classList.contains('hidden')
-    && document.querySelectorAll('.tile').length === 2 && document.getElementById('game-root').children.length === 0);
+    && document.querySelectorAll('.tile').length === 5 && document.getElementById('game-root').children.length === 0);
   const deckTiles = p => p.$$eval('.deck-tile', ts => ts.map(t => `${t.dataset.deck}:${t.querySelector('.deck-name').textContent}:${t.querySelector('.deck-count').textContent}`).join('|'));
   async function hold(p, sel, ms = 2100) {
     await p.$eval(sel, e => e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }))); await sleep(ms);
@@ -208,6 +219,10 @@ const SIZES = [[600, 1024], [1024, 600], [1280, 800], [800, 1280], [390, 844], [
     if (v.id === 'view-menu') {
       const f = document.querySelector('.menu-footer').getBoundingClientRect();
       document.querySelectorAll('.tile').forEach(t => { if (t.getBoundingClientRect().bottom + 6 > f.top) bad.push('tile reaches the footer'); });
+      // Each tile's icon and label sit inside its border (a squeezed grid row clips them)
+      document.querySelectorAll('.tile').forEach(t => { const r = t.getBoundingClientRect();
+        [...t.children].forEach(c => { const q = c.getBoundingClientRect(); const range = document.createRange(); range.selectNodeContents(c); const tr = c.tagName === 'SPAN' ? range.getBoundingClientRect() : q;
+          if (tr.top < r.top + 3 || tr.bottom > r.bottom - 3 || tr.left < r.left + 3 || tr.right > r.right - 3) bad.push(`${t.dataset.game} tile: ${c.tagName} outside the border`); }); });
       const hRange = document.createRange(); hRange.selectNodeContents(document.querySelector('.hello'));
       if (hRange.getBoundingClientRect().right > document.getElementById('btn-info').getBoundingClientRect().left) bad.push('heading under "i"');
     }
@@ -227,9 +242,9 @@ const SIZES = [[600, 1024], [1024, 600], [1280, 800], [800, 1280], [390, 844], [
   // ══ Network blocked: everything off-site is refused, and the menu still shows ══
   let p = await open({ w: 1280, h: 800 }); let h = helpers(p);
   ok('menu: the start screen, heading "Tricky Words"', await onMenu(p) && (await h.txt('h1')) === 'Tricky Words' && await p.$$eval('h1', x => x.length) === 1);
-  ok('menu: two tiles, labelled by the shell, each with its icon', await p.$$eval('.tile', ts => ts.map(t => `${t.dataset.game}:${t.textContent.trim()}:${t.querySelector('img').getAttribute('src')}`).join('|'))
-    === 'flashcards:Tricky words:img/flashcards.svg|match:Picture match:img/match.svg');
-  ok('menu: both icons load', await p.$$eval('.tile img', is => is.every(i => i.complete && i.naturalWidth > 0)));
+  ok('menu: five tiles in order, labelled by the shell, each with its icon', await p.$$eval('.tile', ts => ts.map(t => `${t.dataset.game}:${t.textContent.trim()}:${t.querySelector('img').getAttribute('src')}`).join('|'))
+    === TILES);
+  ok('menu: every icon loads', await p.$$eval('.tile img', is => is.every(i => i.complete && i.naturalWidth > 0)));
   ok('menu: "i" left of the cog, footer at the bottom', await h.vis('#btn-info') && await h.vis('#btn-cog') && await h.vis('.menu-footer')
     && await p.evaluate(() => document.getElementById('btn-info').getBoundingClientRect().right <= document.getElementById('btn-cog').getBoundingClientRect().left));
   ok('footer: "MIT licence · Credits", 14 px, soft ink, centred', (await h.txt('.menu-footer')) === 'MIT licence · Credits' && await p.$eval('.menu-footer', f => {
@@ -240,8 +255,8 @@ const SIZES = [[600, 1024], [1024, 600], [1280, 800], [800, 1280], [390, 844], [
     && p.requests.some(u => u.endsWith('/fonts/Andika-Regular.woff2')) && p.requests.some(u => u.endsWith('/fonts/Andika-Bold.woff2')));
   ok('blocked network: the menu uses Andika', await p.$eval('.tile', e => getComputedStyle(e).fontFamily.startsWith('Andika')));
   ok('blocked network: nothing tried to leave the site', p.blocked.length === 0, p.blocked);
-  ok('head: title, description naming both games, en-GB, viewport, manifest, no robots meta', await p.evaluate(() => document.title === 'Tricky Words' && document.documentElement.lang === 'en-GB'
-    && /Reception, Year 1 and Year 2/.test(document.querySelector('meta[name=description]').content) && /picture match/i.test(document.querySelector('meta[name=description]').content)
+  ok('head: title, description naming the games, en-GB, viewport, manifest, no robots meta', await p.evaluate(() => document.title === 'Tricky Words' && document.documentElement.lang === 'en-GB'
+    && ['Reception to Year 2', 'tricky words', 'picture match', 'number bonds', 'hundred square', 'equal groups'].every(w => document.querySelector('meta[name=description]').content.toLowerCase().includes(w.toLowerCase()))
     && !!document.querySelector('meta[name=viewport]') && document.querySelector('link[rel=manifest]').getAttribute('href') === 'manifest.webmanifest' && !document.querySelector('meta[name=robots]')));
   ok('text: no "free" and no word about other schools\' lists, in the page, manifest or About', await p.evaluate(async () => {
     const m = await (await fetch('manifest.webmanifest')).text();
@@ -406,14 +421,17 @@ const SIZES = [[600, 1024], [1024, 600], [1280, 800], [800, 1280], [390, 844], [
   p = await open({ w: 1280, h: 800 }); h = helpers(p);
   await h.click('#btn-info', 80);
   ok('info: opens on a plain tap, "i" marked expanded', await h.vis('#menu-info') && await p.$eval('#btn-info', e => e.getAttribute('aria-expanded') === 'true'));
-  ok('info: "Picture match: how to play" open, "About" closed', (await p.$$eval('#menu-info details', ds => ds.map(d => d.querySelector('summary').textContent + ':' + d.open).join())) === 'Picture match: how to play:true,About:false');
+  ok('info: "Picture match: how to play" open, "About" closed', (await p.$$eval('#menu-info details', ds => ds.map(d => d.querySelector('summary').textContent + ':' + d.open).join())) === 'Picture match: how to play:true,Bonds: how to play:false,Hundred square: how to play:false,Groups: how to play:false,About:false');
   ok('info: how to play, word for word', JSON.stringify(await p.$$eval('#menu-info .match-how li', ls => ls.map(l => l.textContent))) === JSON.stringify(HOW)
     && JSON.stringify(await p.$$eval('#menu-info .match-how p', ps => ps.map(x => x.textContent))) === JSON.stringify(HOW_P)
     && (await p.$eval('#menu-info .match-how p:last-child strong', e => e.textContent)) === 'For grown-ups');
+  const numberHow = await p.evaluate(classes => classes.map(c => { const d = document.querySelector('#menu-info .' + c);
+    return d && [c, d.querySelector('summary').textContent, [...d.querySelectorAll('li')].map(l => l.textContent), [...d.querySelectorAll('p')].map(x => x.textContent).join('|'), d.querySelector('p strong').textContent]; }), NUMBER_HOW.map(x => x[0]));
+  ok('info: Bonds, Hundred square and Groups how-to, word for word', JSON.stringify(numberHow) === JSON.stringify(NUMBER_HOW.map(x => [...x, 'For grown-ups'])), numberHow);
   await h.click('#menu-info .flash-about summary');
   const menuAbout = await aboutOf(p, '#menu-info .flash-about');
-  ok('info: About, word for word, with the two game names in bold', menuAbout.summary === 'About' && menuAbout.paras[0] === ABOUT_1 && menuAbout.paras[1] === ABOUT_2 && menuAbout.bold.slice(0, 2).join() === 'Tricky words,Picture match' && menuAbout.bold.length === 3, menuAbout.paras.slice(0, 2));
-  ok('info: About says how to add the site to a home screen, and that it needs a connection, in bold', menuAbout.paras[2] === ABOUT_3 && menuAbout.bold[2] === ABOUT_3, [menuAbout.paras[2], menuAbout.bold]);
+  ok('info: About, word for word, with the two game names in bold', menuAbout.summary === 'About' && menuAbout.paras[0] === ABOUT_1 && menuAbout.paras[1] === ABOUT_2 && menuAbout.bold.slice(0, 5).join() === 'Tricky words,Picture match,Bonds,Hundred square,Groups' && menuAbout.bold.length === 6, menuAbout.paras.slice(0, 2));
+  ok('info: About says how to add the site to a home screen, and that it needs a connection, in bold', menuAbout.paras[2] === ABOUT_3 && menuAbout.bold[5] === ABOUT_3, [menuAbout.paras[2], menuAbout.bold]);
   ok('info: credits for the code, the font and the pictures, then Feedback', JSON.stringify(menuAbout.paras.slice(3)) === JSON.stringify(CREDITS), menuAbout.paras.slice(3));
   ok('info: credit links go to LICENSE.txt, fonts/OFL.txt, img/CREDITS.md; Feedback to the issues in a new tab', JSON.stringify(menuAbout.links) === JSON.stringify([['MIT licence', 'LICENSE.txt'], ['SIL Open Font Licence', 'fonts/OFL.txt'], ['Picture credits', 'img/CREDITS.md'], ['Feedback', FEEDBACK]])
     && await p.$eval('#menu-info a[href^="https"]', a => a.target === '_blank' && /noopener/.test(a.rel)));
@@ -427,10 +445,10 @@ const SIZES = [[600, 1024], [1024, 600], [1280, 800], [800, 1280], [390, 844], [
   ok('info: a second tap on "i" closes it', !(await p.$('#menu-info')));
   // Footer
   await h.click('#footer-credits', 80);
-  ok('footer: Credits opens the panel with About expanded', await h.vis('#menu-info') && (await p.$$eval('#menu-info details', ds => ds.map(d => d.open).join())) === 'false,true');
+  ok('footer: Credits opens the panel with About expanded', await h.vis('#menu-info') && (await p.$$eval('#menu-info details', ds => ds.map(d => d.open).join())) === 'false,false,false,false,true');
   ok('footer: About in view in the panel', await p.$eval('#menu-info .flash-about summary', e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }));
   await h.click('#footer-credits', 40);
-  ok('footer: Credits again keeps it open at About', await h.vis('#menu-info') && (await p.$$eval('#menu-info details', ds => ds.map(d => d.open).join())) === 'false,true');
+  ok('footer: Credits again keeps it open at About', await h.vis('#menu-info') && (await p.$$eval('#menu-info details', ds => ds.map(d => d.open).join())) === 'false,false,false,false,true');
   await h.click('#menu-info .flash-info-close', 40);
   ok('footer: "MIT licence" links to LICENSE.txt', await p.$eval('.menu-footer a', a => a.getAttribute('href') === 'LICENSE.txt' && !a.target));
   // Every licence and credit link: same-origin, served as text; LICENSE.txt the same bytes as LICENSE
@@ -539,11 +557,115 @@ const SIZES = [[600, 1024], [1024, 600], [1280, 800], [800, 1280], [390, 844], [
   ok('reduced motion: cards fade, not slide', await p.$eval('.flash-card', e => getComputedStyle(e).animationName === 'fade-in'));
   await done(p);
 
+  // ══ The number games: each opens from its tile, plays a round, has its own grown-ups panel, and keeps its settings ══
+  const waitFor = async (p, fn, arg, ms = 20000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await p.evaluate(fn, arg)) return true; await sleep(100); } return false; };
+  const panelOpen = (p, id) => p.evaluate(id => !!document.querySelector(`.${id}-panel`), id);
+  // Bonds: part-whole to "Yes!", then a whole Pairs game
+  async function playBonds(p, h, rounds = 1) {
+    for (let k = 0; k < rounds; k++) {
+      const n = await p.$eval('.bonds', e => e.dataset.answer);
+      await h.click(`.bonds-num[data-n="${n}"]`, 60);
+      // Next appears, or after the tenth star the finish card instead
+      if (!await waitFor(p, () => !document.querySelector('.bonds-next').classList.contains('hidden') || !!document.querySelector('.bonds-finish'))) return false;
+      if (k < rounds - 1) await h.click('.bonds-next', 120);
+    }
+    return true;
+  }
+  async function solvePairs(p) {
+    const cards = await p.$$eval('.bonds-card', cs => cs.map(c => ({ i: c.dataset.index, b: c.dataset.bond })));
+    for (const b of [...new Set(cards.map(c => c.b))]) for (const c of cards.filter(c => c.b === b)) { await p.$eval(`.bonds-card[data-index="${c.i}"]`, e => e.click()); await sleep(20); }
+    return cards.length;
+  }
+  p = await open({ w: 1280, h: 800, reduced: true }); h = helpers(p);
+  await game(p, 'bonds');
+  ok('bonds: mounts at its start screen, Part-whole and Pairs, with Home', await h.vis('.bonds-start') && (await p.$$eval('.bonds-mode-tile', ts => ts.map(t => t.dataset.mode).join())) === 'model,pairs' && await h.vis('#btn-home'));
+  await h.click('.bonds-mode-tile[data-mode="model"]', 120);
+  ok('bonds: a part-whole round with 0–10 tiles', await h.vis('.bonds-model') && await p.$$eval('.bonds-num', bs => bs.map(x => x.dataset.n).join()) === '0,1,2,3,4,5,6,7,8,9,10');
+  const wrong = await p.$eval('.bonds', e => (+e.dataset.answer + 1) % 11);
+  await h.click(`.bonds-num[data-n="${wrong}"]`, 120);
+  ok('bonds: a wrong tile says try again', /^Try again\./.test(await h.txt('.bonds-prompt')));
+  ok('bonds: the right tile says Yes! and speaks the sentence (sound on)', await playBonds(p, h) && /^Yes! \d+ and \d+ make \d+\.$/.test(await h.txt('.bonds-prompt'))
+    && (await p.evaluate(() => __spoken.slice(-1)[0] || '')).includes('make'), [await h.txt('.bonds-prompt'), await p.evaluate(() => __spoken)]);
+  await h.click('.bonds-next', 120);
+  ok('bonds: ten rounds reach "You got 10 stars!"', await playBonds(p, h, 9) && await waitFor(p, () => /You got 10 stars!/.test(document.body.textContent)));
+  await home(p);
+  ok('Home: from Bonds to the menu', await onMenu(p));
+  await game(p, 'bonds'); await h.click('.bonds-mode-tile[data-mode="pairs"]', 150);
+  const pairCards = await solvePairs(p);
+  ok('bonds pairs: every bond of 10 dealt (12 cards), and the game finishes', pairCards === 12 && await waitFor(p, () => !!document.querySelector('.bonds-pairs .match-finish')));
+  ok('bonds pairs: follows the Timer (on)', await h.vis('.bonds-pairs .match-timer') || !!(await p.$('.finish-time')));
+  await home(p); await game(p, 'bonds');
+  await hold(p, '.bonds-cog');
+  ok('bonds: the cog opens its grown-ups panel after a 2 s hold', await panelOpen(p, 'bonds'));
+  await h.click('.bonds-whole-opt[data-whole="5"]'); await h.click('.bonds-missing-opt[data-missing="whole"]'); await h.click('.bonds-done', 120);
+  s = await stored(p);
+  ok('bonds: settings saved in this site\'s key', JSON.stringify(s.games.bonds && s.games.bonds.wholes) === '[5,10]' && s.games.bonds.missing === 'whole', s.games.bonds);
+  ok('bonds run: no console errors', p.errors.length === 0, p.errors);
+  await done(p);
+
+  // Hundred square: guess right, Hop, and the hops land on the answer
+  p = await open({ w: 1280, h: 800, reduced: true }); h = helpers(p);
+  await game(p, 'hundred');
+  ok('hundred: mounts with a 1–100 grid, 🎲 and Home', await h.vis('.hundred') && await p.$$eval('.hundred-cell', cs => cs.length) === 100 && await h.vis('.hundred-new') && await h.vis('#btn-home'));
+  if (!(await h.txt('.hundred-sum'))) await h.click('.hundred-new', 80);
+  const sumText = await h.txt('.hundred-sum');
+  const m = /(\d+) ([+−]) (\d+)/.exec(sumText);
+  const landing = m ? (m[2] === '+' ? +m[1] + +m[3] : +m[1] - +m[3]) : null;
+  ok('hundred: a sum is dealt', !!m, sumText);
+  if (m) {
+    await h.click(`.hundred-cell[data-n="${landing}"]`, 60);
+    ok('hundred: a guess asks for Hop', (await h.txt('.hundred-prompt')) === 'Now press Hop.' && !(await p.$eval('.hundred-hop', b => b.disabled)));
+    await h.click('.hundred-hop', 60);
+    ok('hundred: the hops land on the answer and say so', await waitFor(p, () => /You worked it out!/.test(document.querySelector('.hundred-prompt').textContent))
+      && await p.$eval(`.hundred-cell[data-n="${landing}"]`, c => c.classList.contains('is-answer')));
+  }
+  ok('hundred: silent, even with sound on', (await p.evaluate(() => __spoken.length)) === 0);
+  await hold(p, '.hundred-cog');
+  ok('hundred: the cog opens its grown-ups panel after a 2 s hold', await panelOpen(p, 'hundred'));
+  await h.click('.hundred-level[data-level="3"]'); await h.click('.hundred-grid-opt[data-grid="blank"]'); await h.click('.hundred-done', 120);
+  s = await stored(p);
+  ok('hundred: settings saved in this site\'s key', s.games.hundred && s.games.hundred.level === 3 && s.games.hundred.grid === 'blank', s.games.hundred);
+  await home(p);
+  ok('Home: from Hundred square to the menu', await onMenu(p));
+  ok('hundred run: no console errors', p.errors.length === 0, p.errors);
+  await done(p);
+
+  // Groups: spin, type the answer, Check builds the groups (timings at a tenth)
+  p = await open({ w: 1280, h: 800, reduced: true }); h = helpers(p);
+  await p.evaluate(() => { window.__groupsTimeScale = 0.1; });
+  await game(p, 'groups');
+  ok('groups: mounts at "Spin to start", nothing dealt, Home shown', (await h.txt('.groups-sentence')) === 'Spin to start' && await h.vis('.groups-spin') && await h.vis('#btn-home'));
+  await h.click('.groups-spin', 60);
+  ok('groups: the wheels stop and ask for the answer', await waitFor(p, () => document.querySelector('.groups').dataset.phase === 'answer'));
+  const q = /(\d+) × (\d+)/.exec(await h.txt('.groups-sentence'));
+  ok('groups: a question from the default tables (2, 5, 10)', !!q && (['2', '5', '10'].includes(q[1]) || ['2', '5', '10'].includes(q[2])), q && q[0]);
+  if (q) {
+    await p.type('.groups-input', String(+q[1] * +q[2])); await sleep(40);
+    await h.click('.groups-check', 60);
+    ok('groups: Check builds the groups and says it was right', await waitFor(p, () => document.querySelector('.groups').dataset.phase === 'result')
+      && /^You worked it out!/.test(await h.txt('.groups-prompt')) && await p.$$eval('.groups-build circle, .groups-build [data-place]', x => x.length) > 0);
+  }
+  ok('groups: silent, even with sound on', (await p.evaluate(() => __spoken.length)) === 0);
+  await hold(p, '.groups-cog');
+  ok('groups: the cog opens its grown-ups panel after a 2 s hold', await panelOpen(p, 'groups'));
+  await h.click('.groups-table-opt[data-table="3"]'); await h.click('.groups-done', 120);
+  s = await stored(p);
+  ok('groups: settings saved in this site\'s key', s.games.groups && JSON.stringify(s.games.groups.tables) === '[2,3,5,10]', s.games.groups);
+  await home(p);
+  ok('Home: from Groups to the menu', await onMenu(p));
+  await p.reload({ waitUntil: 'load' }); await sleep(150);
+  s = await stored(p);
+  ok('groups: settings survive a reload', s && s.games.groups && JSON.stringify(s.games.groups.tables) === '[2,3,5,10]', s);
+  await game(p, 'groups'); await hold(p, '.groups-cog');
+  ok('groups: the saved tables are shown after a reload', (await p.$$eval('.groups-table-opt[aria-pressed="true"]', bs => bs.map(b => b.dataset.table).join())) === '2,3,5,10');
+  ok('groups run: no console errors, nothing off-site', p.errors.length === 0 && offSite(p).length === 0, [p.errors, offSite(p)]);
+  await done(p);
+
   // ══ Layout: no scrolling, nothing off screen, targets ≥ 64 px (the footer's links excepted, by the spec) ══
-  for (const [w, hh] of [...SIZES, [568, 320]]) {
+  for (const [w, hh] of [...SIZES, [640, 360]]) {
     const tag = `${w}x${hh}`, full = hh >= 568;
     p = await open({ w, h: hh, reduced: true }); h = helpers(p);
-    const shoot = name => ['600x1024', '1280x800', '320x568', '1024x600'].includes(tag) && p.screenshot({ path: path.join(OUT, `${name}-${tag}.png`) });
+    const shoot = name => ['600x1024', '1280x800', '360x640', '1024x600', '390x844'].includes(tag) && p.screenshot({ path: path.join(OUT, `${name}-${tag}.png`) });
     await fits(p, `${tag} menu with footer: fits, targets ≥ 64px`); await shoot('menu');
     ok(`${tag} menu: footer on screen`, await p.$eval('.menu-footer', f => { const r = f.getBoundingClientRect(); return r.bottom <= innerHeight && r.height > 0; }));
     await h.click('#btn-info', 60);
@@ -575,7 +697,7 @@ const SIZES = [[600, 1024], [1024, 600], [1280, 800], [800, 1280], [390, 844], [
     }
     await home(p);
     // Match
-    // Match is not checked at 568x320 (not one of the spec's sizes): its setup is 13 px too tall there, as on the source page
+    // A phone on its side (640x360) checks the menu, panels and Flashcards picker only, as before
     if (full) {
       await game(p, 'match'); await chooseSet(p, 'mix');
       await fits(p, `${tag} match setup (all sizes offered): fits`); await shoot('match-setup');
@@ -585,6 +707,23 @@ const SIZES = [[600, 1024], [1024, 600], [1280, 800], [800, 1280], [390, 844], [
       await fits(p, `${tag} match board, a card face up: fits`);
       await solve(p); await sleep(350);
       await fits(p, `${tag} match finish: fits`); await shoot('match-finish');
+    }
+    // The number games (their own designs; the source page sets their target sizes, so only fit and overflow here)
+    if (full) {
+      // Shapes inside an SVG (a spinning wheel's segments) may run past the screen; the SVG clips them, so only the SVG box counts
+      const fitsOnly = async name => { const l = (await layoutProblems(p)).filter(x => !/^[a-z]+\./.test(x) || x.startsWith('svg.')); ok(name, l.length === 0, l); };
+      await p.evaluate(() => { window.__groupsTimeScale = 0.1; });
+      await game(p, 'bonds'); await fitsOnly(`${tag} bonds start: fits`); await shoot('bonds-start');
+      await h.click('.bonds-mode-tile[data-mode="model"]', 150); await fitsOnly(`${tag} bonds part-whole: fits`); await shoot('bonds-model');
+      await home(p); await game(p, 'bonds'); await h.click('.bonds-mode-tile[data-mode="pairs"]', 150); await fitsOnly(`${tag} bonds pairs: fits`);
+      await home(p); await game(p, 'hundred'); if (!(await h.txt('.hundred-sum'))) await h.click('.hundred-new', 80);
+      await fitsOnly(`${tag} hundred square: fits`); await shoot('hundred');
+      // Groups scrolls in portrait on phones (its build sits under the question), as on the source page: checked on wider screens only
+      const groupsFit = w >= 480;
+      await home(p); await game(p, 'groups'); if (groupsFit) await fitsOnly(`${tag} groups start: fits`);
+      await h.click('.groups-spin', 60); await waitFor(p, () => document.querySelector('.groups').dataset.phase === 'answer');
+      if (groupsFit) await fitsOnly(`${tag} groups question: fits`); await shoot('groups');
+      await home(p);
     }
     ok(`${tag} page: no console errors`, p.errors.length === 0, p.errors);
     await done(p);

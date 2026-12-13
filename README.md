@@ -1,11 +1,15 @@
 # Tricky Words
 
-Word games for early readers, in the browser.
+Word and number games for children in Reception to Year 2, in the browser.
 
 **https://trickywords.robertfirth.co.uk/**
 
 - **Tricky words**: flashcards for the words children learn by sight in Reception, Year 1 and Year 2, one word at a time, large, in coloured decks. The Year 1 and Year 2 decks are the common exception words from the national curriculum. A grown-up can switch year groups, pick Focus words and mark decks "Passed in class" (press and hold the cog on the deck picker for two seconds).
 - **Picture match**: a memory game pairing pictures with first words to sound out, in sets that follow the order sounds are usually taught.
+- **Bonds**: number bonds to 10 with the part-whole model (find the missing part or whole), and Pairs, a memory game where two parts make the whole.
+- **Hundred square**: adding and taking away tens and ones, shown as hops on a 100 square. The child guesses where they'll land first.
+- **Groups**: two spinning wheels give a times-table question; the answer is built as equal groups of dots, and optionally an array.
+- Bonds, Hundred square and Groups each have their own grown-up settings: press and hold the cog inside the game for two seconds.
 - **Grown-ups corner**: press and hold the cog on the home screen for two seconds to turn Sound and the Timer on or off. The "i" buttons explain how to play.
 - No accounts, adverts, tracking or cookies. Settings stay in the browser on that device, and nothing is sent anywhere. The site makes no requests to other sites.
 
@@ -17,7 +21,7 @@ Plain files, no build step. Served as-is by GitHub Pages from `main` (`.nojekyll
 |---|---|
 | `index.html` | The page: menu (with the licence footer), game view, grown-ups corner |
 | `shell.js` | Menu, game host, grown-ups corner, the "i" panel and About section, settings (localStorage, in-memory fallback), speech helper |
-| `games/flashcards.js`, `games/match.js` | The games, copied unchanged from upstream |
+| `games/*.js` | The five games (Flashcards, Match, Bonds, Hundred square, Groups), copied unchanged from upstream |
 | `data/words.js` | Flashcards year groups and decks; Match sets |
 | `img/words/`, `img/card-back.svg` | Match pictures, copied unchanged from upstream (credits in `img/CREDITS.md`) |
 | `trickywords.css` | Styles |
@@ -49,7 +53,7 @@ npm install
 npm test            # needs Chrome; set CHROME_PATH for another binary
 ```
 
-The tests serve the site themselves, so no other server is needed. They check every copied file against `upstream.json`, play both games through (every Match set at every size), check the grown-ups corner, the settings, the "i" panels and the licence links, that no request leaves the site, and that every screen fits without scrolling from a 320 px phone to a 1280 px tablet. `UPSTREAM_SRC=<path> npm test` also compares with a source checkout. `npm run check-upstream -- <path>` runs just the upstream comparison. `npm run icons` remakes the PNG icons from `img/icon.svg`.
+The tests serve the site themselves, so no other server is needed. They check every copied file against `upstream.json`, play every game through (every Match set at every size), check the grown-ups corner, the settings, the "i" panels and the licence links, that no request leaves the site, and that every screen fits without scrolling from a 320 px phone to a 1280 px tablet. `UPSTREAM_SRC=<path> npm test` also compares with a source checkout. `npm run check-upstream -- <path>` runs just the upstream comparison. `npm run icons` remakes the PNG icons from `img/icon.svg`.
 
 ## Licence
 

@@ -56,3 +56,7 @@ Simple flat drawings made for this site (64×64 viewBox, palette colours). No th
 | `card-back.svg` | card back pattern (swappable) |
 | `match.svg` | Match game icon |
 | `flashcards.svg` | Flashcards game icon |
+| `drawings.svg` | Our pictures game icon (a drawing and a crayon) |
+| `hundred.svg` | Hundred square icon (a corner of the grid with hops) |
+| `groups.svg` | Groups icon (four rings of five dots) |
+| `bonds.svg` | Bonds icon (a part-whole model, 10 → 3 and 7) |
