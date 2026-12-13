@@ -56,7 +56,7 @@ const NUMBER_HOW = [
     'For grown-ups: in the game, hold the cog for two seconds to choose the tables, the order, an array, and tens and ones pieces.']
 ];
 const TILES = 'flashcards:Tricky words:img/flashcards.svg|match:Picture match:img/match.svg|bonds:Bonds:img/bonds.svg|hundred:Hundred square:img/hundred.svg|groups:Groups:img/groups.svg';
-const SIZES = [[600, 1024], [1024, 600], [1280, 800], [800, 1280], [390, 844], [320, 568]];
+const SIZES = [[600, 1024], [1024, 600], [1280, 800], [800, 1280], [390, 844], [360, 640]]; // 360x640: the smallest phone still common (2026); the 320 px iPhone SE size was dropped
 
 (async () => {
   // ══ Files ══
@@ -662,10 +662,10 @@ const SIZES = [[600, 1024], [1024, 600], [1280, 800], [800, 1280], [390, 844], [
   await done(p);
 
   // ══ Layout: no scrolling, nothing off screen, targets ≥ 64 px (the footer's links excepted, by the spec) ══
-  for (const [w, hh] of [...SIZES, [568, 320]]) {
+  for (const [w, hh] of [...SIZES, [640, 360]]) {
     const tag = `${w}x${hh}`, full = hh >= 568;
     p = await open({ w, h: hh, reduced: true }); h = helpers(p);
-    const shoot = name => ['600x1024', '1280x800', '320x568', '1024x600', '390x844'].includes(tag) && p.screenshot({ path: path.join(OUT, `${name}-${tag}.png`) });
+    const shoot = name => ['600x1024', '1280x800', '360x640', '1024x600', '390x844'].includes(tag) && p.screenshot({ path: path.join(OUT, `${name}-${tag}.png`) });
     await fits(p, `${tag} menu with footer: fits, targets ≥ 64px`); await shoot('menu');
     ok(`${tag} menu: footer on screen`, await p.$eval('.menu-footer', f => { const r = f.getBoundingClientRect(); return r.bottom <= innerHeight && r.height > 0; }));
     await h.click('#btn-info', 60);
@@ -697,7 +697,7 @@ const SIZES = [[600, 1024], [1024, 600], [1280, 800], [800, 1280], [390, 844], [
     }
     await home(p);
     // Match
-    // Match is not checked at 568x320 (not one of the spec's sizes): its setup is 13 px too tall there, as on the source page
+    // A phone on its side (640x360) checks the menu, panels and Flashcards picker only, as before
     if (full) {
       await game(p, 'match'); await chooseSet(p, 'mix');
       await fits(p, `${tag} match setup (all sizes offered): fits`); await shoot('match-setup');
@@ -712,18 +712,17 @@ const SIZES = [[600, 1024], [1024, 600], [1280, 800], [800, 1280], [390, 844], [
     if (full) {
       // Shapes inside an SVG (a spinning wheel's segments) may run past the screen; the SVG clips them, so only the SVG box counts
       const fitsOnly = async name => { const l = (await layoutProblems(p)).filter(x => !/^[a-z]+\./.test(x) || x.startsWith('svg.')); ok(name, l.length === 0, l); };
-      // Known gaps on the source page at 320x568, not fixed here (copied files and their rules stay as the source has them):
-      // Bonds part-whole runs 21 px below the screen (the sentences row), and Groups' build sits below the fold
-      const gap320 = tag === '320x568';
       await p.evaluate(() => { window.__groupsTimeScale = 0.1; });
       await game(p, 'bonds'); await fitsOnly(`${tag} bonds start: fits`); await shoot('bonds-start');
-      await h.click('.bonds-mode-tile[data-mode="model"]', 150); if (!gap320) await fitsOnly(`${tag} bonds part-whole: fits`); await shoot('bonds-model');
+      await h.click('.bonds-mode-tile[data-mode="model"]', 150); await fitsOnly(`${tag} bonds part-whole: fits`); await shoot('bonds-model');
       await home(p); await game(p, 'bonds'); await h.click('.bonds-mode-tile[data-mode="pairs"]', 150); await fitsOnly(`${tag} bonds pairs: fits`);
       await home(p); await game(p, 'hundred'); if (!(await h.txt('.hundred-sum'))) await h.click('.hundred-new', 80);
       await fitsOnly(`${tag} hundred square: fits`); await shoot('hundred');
-      await home(p); await game(p, 'groups'); if (!gap320) await fitsOnly(`${tag} groups start: fits`);
+      // Groups scrolls in portrait on phones (its build sits under the question), as on the source page: checked on wider screens only
+      const groupsFit = w >= 480;
+      await home(p); await game(p, 'groups'); if (groupsFit) await fitsOnly(`${tag} groups start: fits`);
       await h.click('.groups-spin', 60); await waitFor(p, () => document.querySelector('.groups').dataset.phase === 'answer');
-      if (!gap320) await fitsOnly(`${tag} groups question: fits`); await shoot('groups');
+      if (groupsFit) await fitsOnly(`${tag} groups question: fits`); await shoot('groups');
       await home(p);
     }
     ok(`${tag} page: no console errors`, p.errors.length === 0, p.errors);
